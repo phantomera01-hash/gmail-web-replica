@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="data:," />
+  <title>Inbox</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --canvas:#f6f8fc;
+      --surface:#ffffff;
+      --surface-2:#f2f6fc;
+      --surface-hover:#e9eef6;
+      --text:#1f1f1f;
+      --muted:#5f6368;
+      --line:#e2e5e9;
+      --blue:#0b57d0;
+      --blue-soft:#d3e3fd;
+      --blue-text:#041e49;
+      --red:#c5221f;
+      --yellow:#f4b400;
+      --shadow:0 1px 2px rgba(60,64,67,.12),0 4px 12px rgba(60,64,67,.08);
+      --sidebar:256px;
+      --rail:54px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas:#111318;
+        --surface:#1b1d22;
+        --surface-2:#24272d;
+        --surface-hover:#30343b;
+        --text:#e8eaed;
+        --muted:#bdc1c6;
+        --line:#35383f;
+        --blue:#a8c7fa;
+        --blue-soft:#0842a0;
+        --blue-text:#d3e3fd;
+        --red:#f28b82;
+        --yellow:#fdd663;
+        --shadow:0 1px 2px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.26);
+      }
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;overflow:hidden}
+    body{margin:0;background:var(--canvas);color:var(--text);font-family:Roboto,"Helvetica Neue",sans-serif;font-size:14px}
+    button,input,textarea{font:inherit;color:inherit}
+    button{border:0;background:none;cursor:pointer}
+    .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .icon{width:20px;height:20px;display:block;fill:currentColor}
+    .topbar{height:64px;display:grid;grid-template-columns:var(--sidebar) minmax(260px,720px) 1fr;align-items:center;gap:12px;padding:8px 14px 8px 8px;position:relative;z-index:20}
+    .top-left{display:flex;align-items:center;gap:10px;padding-left:6px}
+    .brand-mark{width:34px;height:26px;display:block;flex:0 0 auto}
+    .top-left .wordmark{font-size:22px;color:var(--muted);letter-spacing:-.45px;font-weight:400}
+    .icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--muted);position:relative;flex:0 0 auto}
+    .icon-btn:hover,.icon-btn:focus-visible{background:var(--surface-hover);outline:none}
+    .search{height:48px;border-radius:24px;background:var(--surface-2);display:flex;align-items:center;padding:0 8px;transition:box-shadow .16s,background .16s;max-width:720px}
+    .search:focus-within{background:var(--surface);box-shadow:var(--shadow)}
+    .search input{flex:1;border:0;outline:0;background:transparent;padding:0 10px;font-size:16px;min-width:0}
+    .search input::placeholder{color:var(--muted)}
+    .top-actions{display:flex;justify-content:flex-end;align-items:center;gap:4px}
+    .profile{width:34px;height:34px;margin-left:4px;border-radius:50%;background:#7e57c2;color:#fff;display:grid;place-items:center;font-weight:600;font-size:15px;border:3px solid transparent}
+    .profile:hover{box-shadow:0 0 0 3px var(--surface-hover)}
+    .shell{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr) var(--rail);height:calc(100vh - 64px);height:calc(100dvh - 64px)}
+    .sidebar{padding:0 12px 16px 8px;overflow:auto}
+    .compose{height:56px;padding:0 24px 0 18px;margin:8px 0 16px;display:flex;align-items:center;gap:14px;border-radius:16px;background:#c2e7ff;color:#001d35;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:box-shadow .15s}
+    .compose:hover{box-shadow:var(--shadow)}
+    @media(prefers-color-scheme:dark){.compose{background:#004a77;color:#c2e7ff}}
+    .nav-section{margin-top:12px}
+    .nav-label{padding:8px 16px 6px;font-size:16px;display:flex;align-items:center;justify-content:space-between}
+    .nav-item{width:100%;height:32px;padding:0 12px 0 18px;border-radius:0 16px 16px 0;display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;color:var(--text);text-align:left}
+    .nav-item:hover{background:var(--surface-hover)}
+    .nav-item.active{background:var(--blue-soft);color:var(--blue-text);font-weight:600}
+    .nav-item .count{font-size:12px;font-weight:600}
+    .mail-pane{min-width:0;background:var(--surface);border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 55%,transparent);display:flex;flex-direction:column}
+    .toolbar{height:48px;display:flex;align-items:center;padding:0 10px;gap:2px;flex:0 0 auto}
+    .toolbar .spacer{flex:1}
+    .paging{font-size:12px;color:var(--muted);padding:0 10px}
+    .check-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+    .check-btn:hover{background:var(--surface-hover)}
+    .box-icon{width:16px;height:16px;border:2px solid currentColor;border-radius:2px;position:relative}
+    .check-btn.checked .box-icon{background:var(--blue);border-color:var(--blue)}
+    .check-btn.checked .box-icon:after{content:"";position:absolute;left:3px;top:0px;width:5px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg)}
+    .tabs{height:56px;display:flex;border-bottom:1px solid var(--line);flex:0 0 auto;overflow:hidden}
+    .tab{min-width:190px;padding:0 20px;display:flex;align-items:center;gap:14px;color:var(--muted);position:relative}
+    .tab:hover{background:var(--surface-hover)}
+    .tab.active{color:var(--blue)}
+    .tab.active:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--blue)}
+    .new-badge{background:var(--blue);color:white;border-radius:10px;padding:2px 6px;font-size:11px;margin-left:auto}
+    .message-list{overflow:auto;min-height:0;flex:1}
+    .message{min-height:41px;display:grid;grid-template-columns:38px 38px minmax(118px,190px) minmax(0,1fr) auto;align-items:center;padding:0 12px 0 6px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface-2) 72%,var(--surface));box-shadow:inset 0 -1px 0 transparent;cursor:pointer;position:relative}
+    .message:hover{z-index:1;box-shadow:0 1px 2px rgba(60,64,67,.28),0 -1px 2px rgba(60,64,67,.16)}
+    .message.unread{background:var(--surface);font-weight:600}
+    .message.selected{background:var(--blue-soft)}
+    .star-btn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#7a7d81}
+    .star-btn:hover{background:var(--surface-hover)}
+    .star-btn.starred{color:var(--yellow)}
+    .sender{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px}
+    .summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+    .unread .summary .subject{color:var(--text)}
+    .subject{color:var(--text);font-weight:inherit}
+    .snippet{font-weight:400;color:var(--muted)}
+    .date{font-size:12px;color:var(--muted);padding-left:14px;white-space:nowrap}
+    .row-actions{display:none;position:absolute;right:8px;height:100%;align-items:center;background:inherit;padding-left:14px}
+    .message:hover .row-actions{display:flex}
+    .message:hover .date{visibility:hidden}
+    .empty{display:none;text-align:center;padding:80px 20px;color:var(--muted)}
+    .empty svg{margin:auto;width:56px;height:56px;opacity:.55}
+    .right-rail{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:10px}
+    .rail-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+    .rail-btn:hover{background:var(--surface-hover)}
+    .rail-dot{width:20px;height:20px;border-radius:4px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+    .rail-line{height:1px;background:var(--line);width:24px;margin:8px 0}
+    .mobile-compose{display:none;position:fixed;right:22px;bottom:22px;z-index:40;height:56px;padding:0 20px;border-radius:18px;background:#c2e7ff;color:#001d35;box-shadow:0 3px 10px rgba(60,64,67,.28);align-items:center;gap:10px;font-weight:600}
+    .mobile-compose:hover{box-shadow:0 5px 14px rgba(60,64,67,.34)}
+    @media(prefers-color-scheme:dark){.mobile-compose{background:#004a77;color:#c2e7ff}}
+    .popover{position:fixed;z-index:60;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px;padding:10px;display:none}
+    .popover.open{display:block;animation:pop .12s ease-out}
+    @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+    #appsPopover{right:58px;top:58px;width:260px;grid-template-columns:repeat(3,1fr);gap:6px;padding:16px}
+    #appsPopover.open{display:grid}
+    .app-item{padding:10px 4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted)}
+    .app-item:hover{background:var(--surface-hover)}
+    .app-glyph{width:34px;height:34px;border-radius:9px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-weight:700}
+    #accountPopover{right:16px;top:58px;width:310px;padding:18px;text-align:center}
+    .big-profile{width:68px;height:68px;margin:4px auto 12px;border-radius:50%;background:#7e57c2;color:#fff;display:grid;place-items:center;font-size:28px}
+    .account-name{font-size:17px;font-weight:500}.account-email{color:var(--muted);margin-top:4px}
+    .outline-btn{display:inline-flex;margin-top:16px;border:1px solid var(--line);border-radius:20px;padding:9px 18px;color:var(--blue);font-weight:600}
+    #settingsPanel{display:none;position:fixed;right:0;top:64px;bottom:0;width:330px;z-index:90;background:var(--surface);box-shadow:-4px 0 20px rgba(0,0,0,.16);overflow:auto;padding:18px}
+    #settingsPanel.open{display:block;animation:panelIn .2s ease-out}
+    @keyframes panelIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.panel-head h2{font-size:18px;margin:0}
+    .setting-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+    .setting-title{font-weight:600;margin-bottom:4px}.setting-copy{font-size:12px;color:var(--muted);line-height:1.5}
+    .choice-row{display:flex;gap:8px;margin-top:12px}.choice{flex:1;padding:9px;border:1px solid var(--line);border-radius:8px}.choice.active{border:2px solid var(--blue);color:var(--blue);padding:8px}
+    .setting-heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.setting-field{display:block;margin-top:14px}.setting-field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}.setting-select{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 32px 0 10px}.setting-rate{display:flex;align-items:center;gap:10px}.setting-rate input{flex:1;accent-color:var(--blue)}.setting-rate output{width:34px;color:var(--muted);font-size:12px}.setting-check{display:flex;align-items:flex-start;gap:9px;margin-top:15px;line-height:1.35}.setting-check input{width:16px;height:16px;margin:1px 0 0;accent-color:var(--blue)}
+    .switch{position:relative;width:40px;height:24px;flex:0 0 auto}.switch input{position:absolute;opacity:0;pointer-events:none}.switch-track{position:absolute;inset:0;border-radius:12px;background:var(--muted);opacity:.48;transition:background .16s,opacity .16s}.switch-track:after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .16s}.switch input:checked+.switch-track{background:var(--blue);opacity:1}.switch input:checked+.switch-track:after{transform:translateX(16px)}.switch input:focus-visible+.switch-track{outline:2px solid var(--blue);outline-offset:2px}.read-aloud-toolbar{width:auto;height:36px;border-radius:18px;padding:0 14px;display:flex;align-items:center;gap:8px;color:var(--blue);font-weight:600}.read-aloud-toolbar:hover,.read-aloud-toolbar:focus-visible{background:var(--surface-hover);outline:none}.read-aloud-toolbar.playing{background:var(--blue-soft);color:var(--blue-text)}
+    .compose-window{position:fixed;z-index:70;width:510px;height:500px;right:72px;bottom:0;background:var(--surface);box-shadow:0 8px 30px rgba(0,0,0,.35);border-radius:10px 10px 0 0;display:none;flex-direction:column;overflow:hidden}
+    .compose-window.open{display:flex;animation:rise .18s ease-out}
+    @keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+    .compose-head{height:42px;background:#40464f;color:white;display:flex;align-items:center;padding:0 8px 0 16px;font-size:13px;font-weight:600}
+    .compose-head span{flex:1}.compose-field{height:42px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;color:var(--muted)}
+    .compose-field input{border:0;background:transparent;outline:0;flex:1;margin-left:10px;color:var(--text)}
+    .compose-body{flex:1;border:0;resize:none;background:transparent;outline:0;padding:16px;line-height:1.5}
+    .compose-foot{height:58px;display:flex;align-items:center;padding:8px 14px;gap:4px}
+    .send-btn{height:36px;padding:0 20px;border-radius:18px;background:var(--blue);color:white;font-weight:600;margin-right:6px}
+    .send-btn:hover{filter:brightness(1.08);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+    .snackbar{position:fixed;left:50%;bottom:26px;z-index:100;transform:translate(-50%,18px);background:#303134;color:white;border-radius:4px;padding:13px 18px;min-width:280px;box-shadow:var(--shadow);display:none;align-items:center;gap:22px;opacity:0;pointer-events:none;transition:.18s}
+    .snackbar.show{display:flex;opacity:1;transform:translate(-50%,0);pointer-events:auto}.snackbar button{color:#8ab4f8;font-weight:600;margin-left:auto}
+    .drawer-scrim{display:none}
+    .message-view{display:none;flex:1;min-height:0;overflow:auto;padding:16px 28px 40px}
+    .message-view.open{display:block}.mail-pane.reading .tabs,.mail-pane.reading .message-list{display:none}.mail-pane.reading .message-view{display:block}
+    .read-title{font-size:22px;font-weight:400;margin:12px 0 24px;display:flex;align-items:center;gap:10px}
+    .read-meta{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center}.avatar{width:40px;height:40px;border-radius:50%;background:#137333;color:#fff;display:grid;place-items:center;font-weight:600}
+    .read-name{font-weight:600}.read-email{font-size:12px;color:var(--muted);font-weight:400}.read-time{font-size:12px;color:var(--muted)}
+    .read-body{margin:20px 52px 0;line-height:1.65;max-width:720px}.read-body p{margin:0 0 16px}.read-actions{margin:28px 52px;display:flex;gap:10px}.reply-btn{border:1px solid var(--line);border-radius:18px;padding:8px 18px;display:flex;align-items:center;gap:8px;font-weight:600}.reply-btn:hover{background:var(--surface-hover)}
+    .speech-panel{margin:18px 52px 4px;max-width:720px;background:var(--surface-2);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+    .speech-play{height:36px;border-radius:18px;background:var(--blue);color:#fff;padding:0 16px;display:flex;align-items:center;gap:8px;font-weight:600}.speech-play:hover{filter:brightness(1.06)}
+    .speech-control{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}.speech-control:hover:not(:disabled){background:var(--surface-hover)}.speech-control:disabled,.speech-play:disabled{opacity:.38;cursor:default}
+    .speech-options{display:flex;align-items:center;gap:8px;margin-left:auto}.speech-options label{font-size:12px;color:var(--muted)}.speech-options select{height:34px;max-width:170px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 28px 0 9px}.rate-wrap{display:flex;align-items:center;gap:6px}.rate-wrap input{width:88px;accent-color:var(--blue)}.rate-value{width:29px;font-size:12px;color:var(--muted)}
+    .speech-status{flex-basis:100%;font-size:12px;color:var(--muted);min-height:16px}.speech-sentence{border-radius:3px;transition:background-color .12s,color .12s}.speech-sentence.speaking-highlight{background:#fdd663;color:#202124;box-shadow:0 0 0 2px #fdd663}
+    @media(prefers-color-scheme:dark){.speech-sentence.speaking-highlight{background:#f9ab00;color:#202124;box-shadow:0 0 0 2px #f9ab00}}
+    @media(max-width:1040px){:root{--sidebar:72px}.top-left .wordmark{display:none}.compose{width:56px;padding:0;justify-content:center}.compose span{display:none}.nav-item{border-radius:20px;padding:0;display:flex;justify-content:center;height:44px}.nav-item span,.nav-item .count,.nav-label{display:none}.sidebar{padding-inline:8px}.tab{min-width:150px}.right-rail{display:none}.shell{grid-template-columns:var(--sidebar) minmax(0,1fr)}.topbar{grid-template-columns:var(--sidebar) minmax(240px,650px) 1fr}.message{grid-template-columns:38px 38px minmax(110px,160px) minmax(0,1fr) auto}.compose-window{right:24px}}
+    @media(max-width:700px){html,body{overflow:auto}.topbar{height:64px;grid-template-columns:42px minmax(0,1fr) 42px;padding:8px 10px;gap:6px}.top-left{padding:0}.top-left .brand-mark,.top-left .wordmark{display:none}.top-actions>.icon-btn{display:none}.profile{width:34px;height:34px;margin:0}.search{height:46px;border-radius:23px}.search>.icon-btn:first-child{display:none}.search input{padding-left:14px;font-size:15px}.search>.icon-btn:last-child{width:36px}.shell{display:block;height:calc(100vh - 64px);height:calc(100dvh - 64px);padding:0 8px 8px}.mail-pane{height:100%;border-radius:14px}.sidebar{position:fixed;z-index:80;left:0;top:0;bottom:0;width:290px;background:var(--surface);transform:translateX(-105%);transition:transform .2s ease;padding:72px 14px 20px;box-shadow:var(--shadow)}.sidebar.open{transform:none}.drawer-scrim{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.38)}.drawer-scrim.open{display:block}.compose{width:auto;padding:0 24px;justify-content:flex-start}.compose span{display:inline}.nav-item{display:grid;grid-template-columns:28px 1fr auto;height:40px;justify-content:initial;padding:0 12px 0 18px;border-radius:0 20px 20px 0}.nav-item span,.nav-item .count,.nav-label{display:initial}.tabs{height:52px}.tab{min-width:0;flex:1;justify-content:center;padding:0 4px;gap:4px}.tab svg{display:none}.tab .tab-text{font-size:12px}.new-badge{font-size:9px;padding:1px 4px;margin-left:2px}.toolbar{height:44px}.toolbar .paging,.toolbar .page-controls{display:none}.message-list{overflow:auto}.message{min-height:68px;grid-template-columns:30px minmax(0,1fr) auto;padding:8px 10px 8px 8px;align-items:start}.message .check-btn{display:none}.message .star-btn{grid-column:1;grid-row:1 / span 2;width:30px;height:30px}.sender{grid-column:2;grid-row:1;padding:1px 8px 0 0}.summary{grid-column:2;grid-row:2;white-space:normal;line-height:18px;max-height:36px;padding-right:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis}.date{grid-column:3;grid-row:1;padding:2px 0 0 8px}.row-actions{display:none!important}.compose-window{inset:0;width:auto;height:auto;border-radius:0}.compose-head{height:56px}.snackbar{bottom:14px;width:calc(100% - 28px);min-width:0}.message-view{padding:12px 16px 32px}.read-title{font-size:20px}.read-body{margin:20px 0}.read-actions{margin:26px 0}#settingsPanel{top:0;width:min(330px,92vw)}#appsPopover{right:12px;top:58px}.mobile-compose{display:flex}#accountPopover{right:10px;top:58px;width:calc(100vw - 20px);max-width:310px}}
+    @media(max-width:700px){.speech-panel{margin:16px 0 4px;padding:12px}.speech-options{width:100%;margin-left:0;flex-wrap:wrap}.speech-options select{flex:1;min-width:0;max-width:none}.rate-wrap{width:100%}.rate-wrap input{flex:1}.speech-status{margin-top:2px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <button class="icon-btn" id="menuBtn" aria-label="Main menu" title="Main menu">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.75h18v1.5H3zm0 4.5h18v1.5H3zm0 4.5h18v1.5H3z"/></svg>
+      </button>
+      <svg class="brand-mark" viewBox="0 0 42 32" aria-hidden="true"><path fill="#4285f4" d="M2 7.2v20.3c0 1.4 1.1 2.5 2.5 2.5H9V12.5z"/><path fill="#34a853" d="M33 12.5V30h4.5c1.4 0 2.5-1.1 2.5-2.5V7.2z"/><path fill="#fbbc04" d="M33 12.5 21 21 9 12.5V30h24z"/><path fill="#ea4335" d="M37.5 2c-1 0-1.6.3-2.4.9L21 13 6.9 2.9A4 4 0 0 0 4.5 2 2.5 2.5 0 0 0 2 4.5v2.7L21 21 40 7.2V4.5A2.5 2.5 0 0 0 37.5 2"/></svg><span class="wordmark" aria-label="Gmail">Gmail</span>
+    </div>
+    <label class="search">
+      <button class="icon-btn" type="button" aria-label="Search">
+        <svg class="icon" viewBox="0 0 24 24"><path d="m20.49 19-5.73-5.73a6.51 6.51 0 1 0-1.49 1.49L19 20.49zM5 9.5A4.5 4.5 0 1 1 9.5 14 4.51 4.51 0 0 1 5 9.5"/></svg>
+      </button>
+      <input id="searchInput" type="search" placeholder="Search mail" autocomplete="off" aria-label="Search mail" />
+      <button class="icon-btn" type="button" id="filterBtn" aria-label="Show search options" title="Show search options">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 7h10v2H3zm14 0h4v2h-4zM7 15h14v2H7zm-4 0h1v2H3zM14 5h2v6h-2zM5 13h2v6H5z"/></svg>
+      </button>
+    </label>
+    <div class="top-actions">
+      <button class="icon-btn" id="helpBtn" aria-label="Help" title="Help"><svg class="icon" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2zm1-16a10 10 0 1 0 10 10A10.01 10.01 0 0 0 12 2m0 18a8 8 0 1 1 8-8 8.01 8.01 0 0 1-8 8m0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 2.83 1.82C10.73 8.33 11 9.5 11 11v2h2v-1.5c0-.93.17-1.37 1.62-2.03A3.99 3.99 0 0 0 12 6"/></svg></button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings"><svg class="icon" viewBox="0 0 24 24"><path d="m19.43 12.98.04-.98-.04-.98 2.11-1.65-2-3.46-2.49 1a7.7 7.7 0 0 0-1.7-.98L15 3.27h-4l-.35 2.66a7.7 7.7 0 0 0-1.7.98l-2.49-1-2 3.46 2.11 1.65-.04.98.04.98-2.11 1.65 2 3.46 2.49-1a7.7 7.7 0 0 0 1.7.98l.35 2.66h4l.35-2.66a7.7 7.7 0 0 0 1.7-.98l2.49 1 2-3.46zM13 19h-2l-.26-2a6.1 6.1 0 0 1-2.38-1.38l-1.88.75-1-1.74L7.07 13.4a5.9 5.9 0 0 1 0-2.8L5.48 9.37l1-1.74 1.88.75A6.1 6.1 0 0 1 10.74 7L11 5h2l.26 2a6.1 6.1 0 0 1 2.38 1.38l1.88-.75 1 1.74-1.59 1.23a5.9 5.9 0 0 1 0 2.8l1.59 1.23-1 1.74-1.88-.75A6.1 6.1 0 0 1 13.26 17zm-1-10a3 3 0 1 0 3 3 3 3 0 0 0-3-3"/></svg></button>
+      <button class="icon-btn" id="appsBtn" aria-label="Apps" title="Apps"><svg class="icon" viewBox="0 0 24 24"><path d="M5 5h3v3H5zm5.5 0h3v3h-3zM16 5h3v3h-3zM5 10.5h3v3H5zm5.5 0h3v3h-3zm5.5 0h3v3h-3zM5 16h3v3H5zm5.5 0h3v3h-3zm5.5 0h3v3h-3z"/></svg></button>
+      <button class="profile" id="profileBtn" aria-label="Account menu">A</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mail folders">
+      <button class="compose" id="composeBtn"><svg class="icon" viewBox="0 0 24 24"><path d="m17.71 3.29 3 3a1 1 0 0 1 0 1.42L9.41 19H4v-5.41L16.29 3.29a1 1 0 0 1 1.42 0M6 14.41V17h2.59L18.59 7 17 5.41z"/></svg><span>Compose</span></button>
+      <nav>
+        <button class="nav-item active" data-folder="Inbox"><svg class="icon" viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14h18V5a2 2 0 0 0-2-2m0 12h-4l-1 2h-4l-1-2H5V5h14z"/></svg><span>Inbox</span><span class="count">12</span></button>
+        <button class="nav-item" data-folder="Starred"><svg class="icon" viewBox="0 0 24 24"><path d="m12 17.27 6.18 3.73-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>Starred</span></button>
+        <button class="nav-item" data-folder="Snoozed"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10.01 10.01 0 0 0 12 2m4.2 14.2L11 13V7h2v4.9l4.2 2.5z"/></svg><span>Snoozed</span></button>
+        <button class="nav-item" data-folder="Sent"><svg class="icon" viewBox="0 0 24 24"><path d="m2 21 21-9L2 3v7l15 2-15 2zm2-5.5 7.8-1.04L4 17.8zm0-7.3 7.8 1.34L4 8.5z"/></svg><span>Sent</span></button>
+        <button class="nav-item" data-folder="Drafts"><svg class="icon" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6zm8 2v4h4"/></svg><span>Drafts</span><span class="count">2</span></button>
+        <button class="nav-item" data-folder="More"><svg class="icon" viewBox="0 0 24 24"><path d="m7.41 8.59 4.59 4.58 4.59-4.58L18 10l-6 6-6-6z"/></svg><span>More</span></button>
+      </nav>
+      <div class="nav-section">
+        <div class="nav-label"><span>Labels</span><button class="icon-btn" aria-label="Create label"><svg class="icon" viewBox="0 0 24 24"><path d="M11 5h2v14h-2zM5 11h14v2H5z"/></svg></button></div>
+        <button class="nav-item" data-folder="Receipts"><svg class="icon" viewBox="0 0 24 24"><path d="M4 4h6l2 2h8v14H4z"/></svg><span>Receipts</span></button>
+        <button class="nav-item" data-folder="Travel"><svg class="icon" viewBox="0 0 24 24"><path d="M4 4h6l2 2h8v14H4z"/></svg><span>Travel</span></button>
+      </div>
+    </aside>
+
+    <main class="mail-pane" id="mailPane">
+      <div class="toolbar">
+        <button class="check-btn" id="selectAllBtn" aria-label="Select all messages"><span class="box-icon"></span></button>
+        <button class="icon-btn" id="refreshBtn" aria-label="Refresh" title="Refresh"><svg class="icon" viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4V1L7 6l5 5V6a6 6 0 1 1-5.65 4H4.26a8 8 0 1 0 13.39-3.65"/></svg></button>
+        <button class="icon-btn" id="moreBtn" aria-label="More" title="More"><svg class="icon" viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0-2-2 2 2 0 0 0 2 2m0 2a2 2 0 1 0 2 2 2 2 0 0 0-2-2m0 6a2 2 0 1 0 2 2 2 2 0 0 0-2-2"/></svg></button>
+        <span class="spacer"></span><span class="paging">1–12 of 12</span>
+        <span class="page-controls"><button class="icon-btn" aria-label="Previous page" disabled><svg class="icon" viewBox="0 0 24 24"><path d="m15.41 7.41-1.42-1.42L8 12l5.99 6.01 1.42-1.42L10.83 12z"/></svg></button></span>
+        <span class="page-controls"><button class="icon-btn" aria-label="Next page" disabled><svg class="icon" viewBox="0 0 24 24"><path d="m8.59 16.59 1.42 1.42L16 12l-5.99-6.01-1.42 1.42L13.17 12z"/></svg></button></span>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-category="Primary" role="tab"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3h18v18H3zm2 2v10h4l1 2h4l1-2h4V5z"/></svg><span class="tab-text">Primary</span></button>
+        <button class="tab" data-category="Promotions" role="tab"><svg class="icon" viewBox="0 0 24 24"><path d="M20.59 13.41 11 3.83V3H4v7h.83l9.58 9.59a2 2 0 0 0 2.83 0l3.35-3.35a2 2 0 0 0 0-2.83M7.5 8A1.5 1.5 0 1 1 9 6.5 1.5 1.5 0 0 1 7.5 8"/></svg><span class="tab-text">Promotions</span><span class="new-badge">3 new</span></button>
+        <button class="tab" data-category="Social" role="tab"><svg class="icon" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3M8 11c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3m0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13m8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5"/></svg><span class="tab-text">Social</span></button>
+      </div>
+      <section class="message-list" id="messageList" aria-label="Messages"></section>
+      <div class="empty" id="emptyState"><svg class="icon" viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12h20V6a2 2 0 0 0-2-2m0 10h-5l-2 2h-2l-2-2H4V6h16z"/></svg><p>No messages here.</p></div>
+      <article class="message-view" id="messageView"></article>
+    </main>
+
+    <aside class="right-rail" aria-label="Side panel">
+      <button class="rail-btn" title="Calendar"><span class="rail-dot" style="background:#4285f4">31</span></button>
+      <button class="rail-btn" title="Keep"><span class="rail-dot" style="background:#fbbc04;color:#4b3c00">◆</span></button>
+      <button class="rail-btn" title="Tasks"><span class="rail-dot" style="background:#1a73e8">✓</span></button>
+      <button class="rail-btn" title="Contacts"><span class="rail-dot" style="background:#34a853">●</span></button>
+      <div class="rail-line"></div>
+      <button class="rail-btn" title="Get add-ons"><svg class="icon" viewBox="0 0 24 24"><path d="M11 5h2v14h-2zM5 11h14v2H5z"/></svg></button>
+    </aside>
+  </div>
+
+  <button class="mobile-compose" id="mobileComposeBtn"><svg class="icon" viewBox="0 0 24 24"><path d="m17.71 3.29 3 3a1 1 0 0 1 0 1.42L9.41 19H4v-5.41L16.29 3.29a1 1 0 0 1 1.42 0M6 14.41V17h2.59L18.59 7 17 5.41z"/></svg><span>Compose</span></button>
+  <div class="drawer-scrim" id="scrim"></div>
+
+  <div class="popover" id="appsPopover" aria-label="Apps menu">
+    <button class="app-item"><span class="app-glyph">C</span><span>Calendar</span></button><button class="app-item"><span class="app-glyph">D</span><span>Drive</span></button><button class="app-item"><span class="app-glyph">M</span><span>Meet</span></button><button class="app-item"><span class="app-glyph">C</span><span>Contacts</span></button><button class="app-item"><span class="app-glyph">K</span><span>Keep</span></button><button class="app-item"><span class="app-glyph">T</span><span>Tasks</span></button>
+  </div>
+  <div class="popover" id="accountPopover"><div class="big-profile">A</div><div class="account-name">Account preview</div><div class="account-email">Demo workspace</div><button class="outline-btn">Manage your account</button></div>
+  <aside id="settingsPanel" aria-label="Quick settings">
+    <div class="panel-head"><h2>Quick settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close settings"><svg class="icon" viewBox="0 0 24 24"><path d="M18.3 5.71 12 12l6.3 6.29-1.42 1.42L10.59 13.4 4.29 19.71 2.88 18.3 9.17 12 2.88 5.71 4.29 4.3l6.3 6.3 6.29-6.3z"/></svg></button></div>
+    <button class="outline-btn" style="margin:0 0 16px;width:100%;justify-content:center">See all settings</button>
+    <div class="setting-card" id="readAloudSettings">
+      <div class="setting-heading-row"><div><div class="setting-title">Read aloud</div><div class="setting-copy">Listen to messages in the reading view.</div></div><label class="switch" aria-label="Enable read aloud"><input id="readAloudEnabled" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span></label></div>
+      <label class="setting-field" for="defaultSpeechVoice"><span>Default voice</span><select class="setting-select" id="defaultSpeechVoice"><option value="">System default</option></select></label>
+      <label class="setting-field" for="defaultSpeechRate"><span>Default speaking rate</span><span class="setting-rate"><input id="defaultSpeechRate" type="range" min="0.5" max="2" value="1" step="0.1"><output id="defaultSpeechRateValue">1.0×</output></span></label>
+      <label class="setting-check"><input id="autoReadEmails" type="checkbox"><span>Auto-read emails when opened</span></label>
+    </div>
+    <div class="setting-card"><div class="setting-title">Density</div><div class="setting-copy">Choose how much fits on screen.</div><div class="choice-row"><button class="choice active">Default</button><button class="choice">Comfortable</button><button class="choice">Compact</button></div></div>
+    <div class="setting-card"><div class="setting-title">Inbox type</div><div class="setting-copy">Important messages and categories are grouped in your inbox.</div><div class="choice-row"><button class="choice active">Default</button><button class="choice">Unread</button></div></div>
+  </aside>
+
+  <section class="compose-window" id="composeWindow" aria-label="New message">
+    <div class="compose-head"><span>New Message</span><button class="icon-btn" id="minimizeCompose" aria-label="Minimize"><svg class="icon" viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button><button class="icon-btn" id="closeCompose" aria-label="Close"><svg class="icon" viewBox="0 0 24 24"><path d="M18.3 5.71 12 12l6.3 6.29-1.42 1.42L10.59 13.4 4.29 19.71 2.88 18.3 9.17 12 2.88 5.71 4.29 4.3l6.3 6.3 6.29-6.3z"/></svg></button></div>
+    <label class="compose-field">To <input id="toField" type="email" autocomplete="off"></label><label class="compose-field"><span class="sr-only">Subject</span><input id="subjectField" placeholder="Subject"></label><textarea class="compose-body" id="bodyField" aria-label="Message body"></textarea><div class="compose-foot"><button class="send-btn" id="sendBtn">Send</button><button class="icon-btn" title="Formatting"><b>A</b></button><button class="icon-btn" title="Attach files"><svg class="icon" viewBox="0 0 24 24"><path d="M16.5 6v11.5a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v11.5a1.5 1.5 0 0 1-3 0V6H12v10.5h1.5V5a1.5 1.5 0 0 0-3 0v12.5a3 3 0 0 0 6 0V6z"/></svg></button><span style="flex:1"></span><button class="icon-btn" id="discardBtn" title="Discard draft"><svg class="icon" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zm3.5-8h1.5v6H9.5zm3.5 0h1.5v6H13zM15.5 4l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div>
+  </section>
+  <div class="snackbar" id="snackbar"><span id="snackText">Done</span><button id="undoBtn">Undo</button></div>
+
+  <script>
+    const messages=[
+      {id:1,sender:'Project Atlas',subject:'Notes from today’s review',snippet:'The updated milestones are ready for your feedback.',date:'10:42 AM',cat:'Primary',unread:true,color:'#137333'},
+      {id:2,sender:'Maya Chen',subject:'Dinner this weekend?',snippet:'I found a spot that looks great. Are you free Saturday?',date:'9:18 AM',cat:'Primary',unread:true,color:'#a142f4'},
+      {id:3,sender:'Cloudline',subject:'Your monthly activity summary',snippet:'Here is a quick look at what you accomplished this month.',date:'8:06 AM',cat:'Primary',unread:false,color:'#1a73e8'},
+      {id:4,sender:'Travel Desk',subject:'Trip details confirmed',snippet:'Your itinerary is attached and all reservations are confirmed.',date:'Yesterday',cat:'Primary',unread:false,color:'#c5221f'},
+      {id:5,sender:'North Market',subject:'Fresh picks for the weekend',snippet:'Seasonal favorites and member offers, selected for you.',date:'Yesterday',cat:'Promotions',unread:true,color:'#e37400'},
+      {id:6,sender:'Photo Circle',subject:'A new photo was shared with you',snippet:'Open the album to see this week’s highlights.',date:'Sep 30',cat:'Social',unread:true,color:'#7e57c2'},
+      {id:7,sender:'Studio Weekly',subject:'A calmer way to plan your week',snippet:'Five practical ideas for focus, energy, and better breaks.',date:'Sep 29',cat:'Promotions',unread:true,color:'#137333'},
+      {id:8,sender:'Alex Rivera',subject:'Re: Design notes',snippet:'These changes look great. I left two comments in the file.',date:'Sep 28',cat:'Primary',unread:false,color:'#d93025'},
+      {id:9,sender:'Community Updates',subject:'What happened this week',snippet:'New conversations and highlights from your groups.',date:'Sep 27',cat:'Social',unread:false,color:'#1a73e8'},
+      {id:10,sender:'Book Nook',subject:'Your reading list for October',snippet:'Six thoughtful releases, plus a conversation with an author.',date:'Sep 26',cat:'Promotions',unread:false,color:'#b06000'},
+      {id:11,sender:'Rina Patel',subject:'Photos from the hike',snippet:'Sharing the full-resolution set—there are some good ones!',date:'Sep 25',cat:'Primary',unread:false,color:'#0b8043'},
+      {id:12,sender:'Workspace Team',subject:'A few shortcuts you may like',snippet:'Spend less time clicking with these useful keyboard tips.',date:'Sep 24',cat:'Primary',unread:false,color:'#185abc'}
+    ];
+    let state={category:'Primary',folder:'Inbox',query:'',selected:new Set(),starred:new Set([2,7]),deleted:new Set(),lastDeleted:null,openId:null};
+    const list=document.getElementById('messageList'),empty=document.getElementById('emptyState'),pane=document.getElementById('mailPane');
+    const icon=(path)=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+    function currentMessages(){return messages.filter(m=>!state.deleted.has(m.id)).filter(m=>state.folder==='Starred'?state.starred.has(m.id):state.folder==='Sent'||state.folder==='Drafts'||state.folder==='Snoozed'||state.folder==='Receipts'||state.folder==='Travel'?false:true).filter(m=>state.folder==='Inbox'?(m.cat===state.category):true).filter(m=>(m.sender+' '+m.subject+' '+m.snippet).toLowerCase().includes(state.query.toLowerCase()))}
+    function render(){const rows=currentMessages();list.innerHTML=rows.map(m=>`<article class="message ${m.unread?'unread':''} ${state.selected.has(m.id)?'selected':''}" data-id="${m.id}" tabindex="0"><button class="check-btn ${state.selected.has(m.id)?'checked':''}" data-action="select" aria-label="Select message"><span class="box-icon"></span></button><button class="star-btn ${state.starred.has(m.id)?'starred':''}" data-action="star" aria-label="${state.starred.has(m.id)?'Unstar':'Star'} message">${icon('m12 17.27 6.18 3.73-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z')}</button><span class="sender">${m.sender}</span><span class="summary"><span class="subject">${m.subject}</span><span class="snippet"> — ${m.snippet}</span></span><span class="date">${m.date}</span><span class="row-actions"><button class="icon-btn" data-action="archive" aria-label="Archive">${icon('M20.54 5.23 19.15 3.55A1.5 1.5 0 0 0 18 3H6a1.5 1.5 0 0 0-1.15.55L3.46 5.23A1.9 1.9 0 0 0 3 6.5V19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.5a1.9 1.9 0 0 0-.46-1.27M6.24 5h11.52l.83 1H5.41zM5 19V8h14v11zm6-9h2v5h3l-4 4-4-4h3z')}</button><button class="icon-btn" data-action="delete" aria-label="Delete">${icon('M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zm3.5-8h1.5v6H9.5zm3.5 0h1.5v6H13zM15.5 4l-1-1h-5l-1 1H5v2h14V4z')}</button><button class="icon-btn" data-action="read" aria-label="Mark unread">${icon('M20 4H4a2 2 0 0 0-2 2v12h20V6a2 2 0 0 0-2-2m0 4-8 5-8-5V6l8 5 8-5z')}</button></span></article>`).join('');empty.style.display=rows.length?'none':'block';list.style.display=rows.length&&!pane.classList.contains('reading')?'block':'none';document.getElementById('selectAllBtn').classList.toggle('checked',rows.length>0&&rows.every(m=>state.selected.has(m.id)));document.querySelector('.paging').textContent=rows.length?`1–${rows.length} of ${rows.length}`:'0 of 0'}
+    const speechSupported='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+    const speechPreferences={enabled:true,voice:'',rate:1,autoRead:false};
+    let speechSegments=[],speechIndex=0,speechActive=false,speechPaused=false,speechRun=0;
+    function speechContent(m){
+      const segments=[];
+      const add=(text,target)=>{segments.push({text,target});return `<span class="speech-sentence" id="${target}">${text}</span>`};
+      const subject=add(m.subject,'speech-part-0'),sender=add(m.sender,'speech-part-1');
+      const paragraphs=['Hi there,',m.snippet,'This is a sample message included to demonstrate the reading layout and interactions in this interface.',`Best,\n${m.sender}`];
+      let part=2;
+      const body=paragraphs.map(paragraph=>`<p>${paragraph.split('\n').map(line=>{const sentences=line.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[line];return sentences.map(sentence=>add(sentence.trim(),`speech-part-${part++}`)).join(' ')}).join('<br>')}</p>`).join('');
+      return {segments,subject,sender,body};
+    }
+    function clearSpeechHighlight(){document.querySelectorAll('.speaking-highlight').forEach(el=>el.classList.remove('speaking-highlight'))}
+    function speechStatus(text){const el=document.getElementById('speechStatus');if(el)el.textContent=text}
+    function updateSpeechControls(){
+      const pause=document.getElementById('speechPause'),resume=document.getElementById('speechResume'),stop=document.getElementById('speechStop'),toolbarButton=document.getElementById('readAloudToolbar');
+      if(pause)pause.disabled=!speechSupported||!speechActive||speechPaused;
+      if(resume)resume.disabled=!speechSupported||!speechActive||!speechPaused;
+      if(stop)stop.disabled=!speechSupported||!speechActive;
+      if(toolbarButton){toolbarButton.classList.toggle('playing',speechActive);toolbarButton.setAttribute('aria-pressed',speechActive?'true':'false')}
+    }
+    function stopSpeech(status='Stopped'){
+      speechRun++;if(speechSupported)window.speechSynthesis.cancel();
+      speechActive=false;speechPaused=false;clearSpeechHighlight();updateSpeechControls();
+      if(status)speechStatus(status);
+    }
+    function speakNext(run){
+      if(!speechActive||run!==speechRun)return;
+      if(speechIndex>=speechSegments.length){speechActive=false;speechPaused=false;clearSpeechHighlight();updateSpeechControls();speechStatus('Finished');return}
+      const segment=speechSegments[speechIndex],utterance=new SpeechSynthesisUtterance(segment.text);
+      const voiceSelect=document.getElementById('speechVoice'),rate=document.getElementById('speechRate');
+      const selectedVoice=window.speechSynthesis.getVoices().find(voice=>voice.voiceURI===(voiceSelect?.value||speechPreferences.voice));
+      if(selectedVoice)utterance.voice=selectedVoice;
+      utterance.rate=Number(rate?.value||speechPreferences.rate);
+      utterance.onstart=()=>{if(run!==speechRun)return;clearSpeechHighlight();document.getElementById(segment.target)?.classList.add('speaking-highlight');speechStatus(`Reading ${speechIndex+1} of ${speechSegments.length}`)};
+      utterance.onend=()=>{if(run!==speechRun)return;clearSpeechHighlight();speechIndex++;speakNext(run)};
+      utterance.onerror=event=>{if(run!==speechRun||event.error==='canceled'||event.error==='interrupted')return;stopSpeech('Read aloud stopped because speech could not be played.')};
+      window.speechSynthesis.speak(utterance);
+    }
+    function startSpeech(){
+      if(!speechSupported||!speechPreferences.enabled)return;
+      stopSpeech('');speechIndex=0;speechActive=true;speechPaused=false;updateSpeechControls();speechStatus('Starting…');speakNext(speechRun);
+    }
+    function populateVoices(){
+      if(!speechSupported)return;
+      const voices=window.speechSynthesis.getVoices(),options='<option value="">System default</option>'+voices.map(voice=>`<option value="${voice.voiceURI}">${voice.name} (${voice.lang})</option>`).join('');
+      ['defaultSpeechVoice','speechVoice'].forEach(id=>{const select=document.getElementById(id);if(!select)return;select.innerHTML=options;select.value=voices.some(voice=>voice.voiceURI===speechPreferences.voice)?speechPreferences.voice:''});
+    }
+    function initializeSpeechPanel(){
+      const play=document.getElementById('speechPlay'),pause=document.getElementById('speechPause'),resume=document.getElementById('speechResume'),stop=document.getElementById('speechStop'),rate=document.getElementById('speechRate'),voice=document.getElementById('speechVoice'),toolbarButton=document.getElementById('readAloudToolbar');
+      if(!play||!toolbarButton)return;
+      rate.value=String(speechPreferences.rate);document.getElementById('speechRateValue').textContent=`${speechPreferences.rate.toFixed(1)}×`;
+      if(!speechSupported){play.disabled=true;toolbarButton.disabled=true;document.querySelectorAll('.speech-panel select,.speech-panel input,.speech-control').forEach(el=>el.disabled=true);speechStatus('Read aloud is not supported by this browser.');return}
+      play.onclick=startSpeech;toolbarButton.onclick=()=>speechActive?stopSpeech():startSpeech();
+      pause.onclick=()=>{if(speechActive&&!speechPaused){window.speechSynthesis.pause();speechPaused=true;updateSpeechControls();speechStatus('Paused')}};
+      resume.onclick=()=>{if(speechActive&&speechPaused){window.speechSynthesis.resume();speechPaused=false;updateSpeechControls();speechStatus(`Reading ${speechIndex+1} of ${speechSegments.length}`)}};
+      stop.onclick=()=>stopSpeech();
+      voice.onchange=()=>{speechPreferences.voice=voice.value;const settingVoice=document.getElementById('defaultSpeechVoice');if(settingVoice)settingVoice.value=voice.value};
+      rate.oninput=()=>{speechPreferences.rate=Number(rate.value);document.getElementById('speechRateValue').textContent=`${speechPreferences.rate.toFixed(1)}×`;const settingRate=document.getElementById('defaultSpeechRate'),settingValue=document.getElementById('defaultSpeechRateValue');if(settingRate)settingRate.value=String(speechPreferences.rate);if(settingValue)settingValue.textContent=`${speechPreferences.rate.toFixed(1)}×`};
+      populateVoices();updateSpeechControls();
+    }
+    function openMessage(id){
+      stopSpeech('');
+      const m=messages.find(x=>x.id===id);if(!m)return;
+      const content=speechContent(m);speechSegments=content.segments;m.unread=false;state.openId=id;pane.classList.add('reading');
+      document.getElementById('messageView').innerHTML=`<div class="toolbar" style="margin:-8px -18px 4px"><button class="icon-btn" id="backBtn" aria-label="Back to inbox">${icon('M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20z')}</button><button class="icon-btn" data-read-action="archive" aria-label="Archive">${icon('M20.54 5.23 19.15 3.55A1.5 1.5 0 0 0 18 3H6a1.5 1.5 0 0 0-1.15.55L3.46 5.23A1.9 1.9 0 0 0 3 6.5V19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.5a1.9 1.9 0 0 0-.46-1.27M6.24 5h11.52l.83 1H5.41zM5 19V8h14v11z')}</button><button class="icon-btn" data-read-action="delete" aria-label="Delete">${icon('M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zm9.5-15-1-1h-5l-1 1H5v2h14V4z')}</button><span class="spacer"></span>${speechPreferences.enabled?`<button class="read-aloud-toolbar" id="readAloudToolbar" aria-label="Read this email aloud" aria-pressed="false">${icon('M3 9v6h4l5 5V4L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.49 4.49 0 0 0 16.5 12m-2.5-8.36v2.07a7 7 0 0 1 0 12.58v2.07a9 9 0 0 0 0-16.72')}<span>Read aloud</span></button>`:''}</div><h1 class="read-title">${content.subject}</h1><div class="read-meta"><div class="avatar" style="background:${m.color}">${m.sender[0]}</div><div><div class="read-name">${content.sender} <span class="read-email">&lt;hello@example.com&gt;</span></div><div class="read-email">to me</div></div><div class="read-time">${m.date}</div></div>${speechPreferences.enabled?`<section class="speech-panel" aria-label="Read aloud controls"><button class="speech-play" id="speechPlay" aria-label="Read this email aloud">${icon('M8 5v14l11-7z')}<span>Read aloud</span></button><button class="speech-control" id="speechPause" aria-label="Pause read aloud" title="Pause">${icon('M6 5h4v14H6zm8 0h4v14h-4z')}</button><button class="speech-control" id="speechResume" aria-label="Resume read aloud" title="Resume">${icon('M8 5v14l11-7z')}</button><button class="speech-control" id="speechStop" aria-label="Stop read aloud" title="Stop">${icon('M6 6h12v12H6z')}</button><div class="speech-options"><label for="speechVoice">Voice</label><select id="speechVoice" aria-label="Voice"><option>System default</option></select><div class="rate-wrap"><label for="speechRate">Rate</label><input id="speechRate" type="range" min="0.5" max="2" value="1" step="0.1"><span class="rate-value" id="speechRateValue">1.0×</span></div></div><div class="speech-status" id="speechStatus" role="status" aria-live="polite">Ready</div></section>`:''}<div class="read-body">${content.body}</div><div class="read-actions"><button class="reply-btn" id="replyBtn">${icon('M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.42-1.41L7.83 13H20z')} Reply</button><button class="reply-btn">${icon('m12 4-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z')} Forward</button></div>`;
+      document.getElementById('backBtn').onclick=closeMessage;document.getElementById('replyBtn').onclick=()=>openCompose(m.sender,'Re: '+m.subject);document.querySelectorAll('[data-read-action]').forEach(b=>b.onclick=()=>{if(b.dataset.readAction==='delete'){deleteMessage(id)}else{showSnack('Conversation archived');closeMessage()}});initializeSpeechPanel();render();if(speechPreferences.enabled&&speechPreferences.autoRead)setTimeout(startSpeech,0)
+    }
+    function closeMessage(){stopSpeech('');pane.classList.remove('reading');state.openId=null;render()}
+    function showSnack(text,undo=true){const bar=document.getElementById('snackbar');document.getElementById('snackText').textContent=text;document.getElementById('undoBtn').style.display=undo?'block':'none';bar.classList.add('show');clearTimeout(showSnack.t);showSnack.t=setTimeout(()=>bar.classList.remove('show'),3600)}
+    function deleteMessage(id){state.deleted.add(id);state.lastDeleted=id;state.selected.delete(id);closeMessage();render();showSnack('Conversation moved to Trash')}
+    list.addEventListener('click',e=>{const row=e.target.closest('.message');if(!row)return;const id=Number(row.dataset.id),action=e.target.closest('button')?.dataset.action;if(action==='select'){state.selected.has(id)?state.selected.delete(id):state.selected.add(id);render()}else if(action==='star'){state.starred.has(id)?state.starred.delete(id):state.starred.add(id);render()}else if(action==='delete'){deleteMessage(id)}else if(action==='archive'){showSnack('Conversation archived');state.deleted.add(id);render()}else if(action==='read'){messages.find(m=>m.id===id).unread=true;render();showSnack('Marked as unread',false)}else openMessage(id)});
+    list.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.target.closest('button')){e.preventDefault();openMessage(Number(e.target.closest('.message').dataset.id))}});
+    document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');state.category=t.dataset.category;state.folder='Inbox';activateFolder('Inbox');render()});
+    function activateFolder(name){document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.folder===name))}
+    document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>{state.folder=n.dataset.folder;activateFolder(state.folder);closeMessage();render();if(innerWidth<=700)closeDrawer();if(['Sent','Drafts','Snoozed','Receipts','Travel'].includes(state.folder))showSnack(`${state.folder} is empty`,false)});
+    document.getElementById('searchInput').addEventListener('input',e=>{state.query=e.target.value;closeMessage();render()});
+    document.getElementById('selectAllBtn').onclick=()=>{const rows=currentMessages(),all=rows.length&&rows.every(m=>state.selected.has(m.id));rows.forEach(m=>all?state.selected.delete(m.id):state.selected.add(m.id));render()};
+    document.getElementById('refreshBtn').onclick=e=>{e.currentTarget.classList.add('spin');showSnack('Inbox is up to date',false);setTimeout(()=>e.currentTarget.classList.remove('spin'),500)};
+    document.getElementById('filterBtn').onclick=()=>showSnack('Type a sender, subject, or keyword to filter',false);
+    document.getElementById('moreBtn').onclick=()=>showSnack(state.selected.size?`${state.selected.size} message${state.selected.size===1?'':'s'} selected`:'Select a message for more actions',false);
+    document.getElementById('undoBtn').onclick=()=>{if(state.lastDeleted){state.deleted.delete(state.lastDeleted);state.lastDeleted=null;render()}document.getElementById('snackbar').classList.remove('show')};
+    const apps=document.getElementById('appsPopover'),account=document.getElementById('accountPopover');
+    function togglePop(el){[apps,account].forEach(x=>{if(x!==el)x.classList.remove('open')});el.classList.toggle('open')}
+    document.getElementById('appsBtn').onclick=e=>{e.stopPropagation();togglePop(apps)};document.getElementById('profileBtn').onclick=e=>{e.stopPropagation();togglePop(account)};document.addEventListener('click',e=>{if(!e.target.closest('.popover')){apps.classList.remove('open');account.classList.remove('open')}});
+    const settings=document.getElementById('settingsPanel'),readAloudEnabled=document.getElementById('readAloudEnabled'),defaultSpeechVoice=document.getElementById('defaultSpeechVoice'),defaultSpeechRate=document.getElementById('defaultSpeechRate'),defaultSpeechRateValue=document.getElementById('defaultSpeechRateValue'),autoReadEmails=document.getElementById('autoReadEmails');
+    document.getElementById('settingsBtn').onclick=()=>settings.classList.toggle('open');document.getElementById('closeSettings').onclick=()=>settings.classList.remove('open');document.querySelectorAll('.choice').forEach(c=>c.onclick=()=>{c.parentElement.querySelectorAll('.choice').forEach(x=>x.classList.remove('active'));c.classList.add('active');showSnack('View updated',false)});
+    readAloudEnabled.onchange=()=>{speechPreferences.enabled=readAloudEnabled.checked;if(!speechPreferences.enabled)stopSpeech('');const openId=state.openId;if(openId)openMessage(openId)};
+    defaultSpeechVoice.onchange=()=>{speechPreferences.voice=defaultSpeechVoice.value;const messageVoice=document.getElementById('speechVoice');if(messageVoice)messageVoice.value=defaultSpeechVoice.value};
+    defaultSpeechRate.oninput=()=>{speechPreferences.rate=Number(defaultSpeechRate.value);defaultSpeechRateValue.textContent=`${speechPreferences.rate.toFixed(1)}×`;const messageRate=document.getElementById('speechRate'),messageRateValue=document.getElementById('speechRateValue');if(messageRate)messageRate.value=String(speechPreferences.rate);if(messageRateValue)messageRateValue.textContent=`${speechPreferences.rate.toFixed(1)}×`};
+    autoReadEmails.onchange=()=>{speechPreferences.autoRead=autoReadEmails.checked};
+    if(speechSupported){populateVoices();window.speechSynthesis.onvoiceschanged=populateVoices}else{defaultSpeechVoice.disabled=true;defaultSpeechRate.disabled=true;autoReadEmails.disabled=true;readAloudEnabled.checked=false;readAloudEnabled.disabled=true;speechPreferences.enabled=false}
+    const compose=document.getElementById('composeWindow');function openCompose(to='',subject=''){compose.classList.add('open');document.getElementById('toField').value=to;document.getElementById('subjectField').value=subject;setTimeout(()=>document.getElementById(to?'bodyField':'toField').focus(),50)}
+    function closeCompose(){compose.classList.remove('open')}
+    document.getElementById('composeBtn').onclick=()=>{openCompose();if(innerWidth<=700)closeDrawer()};document.getElementById('mobileComposeBtn').onclick=()=>openCompose();document.getElementById('closeCompose').onclick=closeCompose;document.getElementById('minimizeCompose').onclick=()=>{compose.classList.toggle('minimized');compose.style.height=compose.classList.contains('minimized')?'42px':''};document.getElementById('discardBtn').onclick=()=>{closeCompose();['toField','subjectField','bodyField'].forEach(id=>document.getElementById(id).value='');showSnack('Draft discarded',false)};document.getElementById('sendBtn').onclick=()=>{const to=document.getElementById('toField').value.trim();if(!to){showSnack('Add a recipient before sending',false);document.getElementById('toField').focus();return}closeCompose();showSnack('Message ready — demo mode does not send email',false)};
+    const sidebar=document.getElementById('sidebar'),scrim=document.getElementById('scrim');function closeDrawer(){sidebar.classList.remove('open');scrim.classList.remove('open')}document.getElementById('menuBtn').onclick=()=>{if(innerWidth<=700){sidebar.classList.toggle('open');scrim.classList.toggle('open')}else document.body.classList.toggle('compact')};scrim.onclick=closeDrawer;
+    document.getElementById('helpBtn').onclick=()=>showSnack('Keyboard tip: press / to search, c to compose',false);document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();document.getElementById('searchInput').focus()}if(e.key==='c'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))openCompose();if(e.key==='Escape'){closeDrawer();settings.classList.remove('open');apps.classList.remove('open');account.classList.remove('open')}});
+    render();
+  </script>
+</body>
+</html>
