@@ -1,0 +1,100 @@
+/* ============================================================
+   signin.css — Google sign-in page for Gmail (recreated)
+   ============================================================ */
+
+#view-signin {
+  background: var(--hover);
+  overflow-y: auto;
+  display: flex;
+}
+
+.signin-wrap {
+  margin: auto;
+  width: 100%;
+  max-width: 940px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Two-column card */
+.signin-card {
+  background: var(--surface);
+  border-radius: 28px;
+  box-shadow: 0 1px 3px rgba(60,64,67,.12), 0 4px 12px rgba(60,64,67,.08);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  padding: 48px 44px 36px;
+  min-height: 380px;
+}
+
+.signin-col-left .g-logo { margin-bottom: 20px; }
+.signin-col-left h1 {
+  font-size: 36px;
+  line-height: 1.2;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+.signin-sub { font-size: 16px; color: var(--text-2); }
+
+.signin-col-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.signin-col-right .field { margin-bottom: 8px; }
+
+.forgot-link { align-self: flex-start; margin: 4px 0 24px -12px; }
+
+.signin-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.signin-actions .menu { bottom: calc(100% + 6px); left: 0; top: auto; }
+
+.recovery-actions { justify-content: flex-end; }
+
+/* Footer row under the card */
+.signin-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  max-width: 940px;
+}
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.lang-btn:hover { background: rgba(68,71,70,.08); }
+
+.signin-footer-links { display: flex; gap: 4px; }
+.signin-footer-links a {
+  color: var(--text-2);
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.signin-footer-links a:hover { background: rgba(68,71,70,.08); }
+
+/* Responsive: stack columns on small screens */
+@media (max-width: 700px) {
+  .signin-card {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 32px 24px;
+    border-radius: 24px;
+  }
+  .signin-col-left h1 { font-size: 28px; }
+  .signin-footer { flex-wrap: wrap; gap: 4px; }
+}
